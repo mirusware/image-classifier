@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>32×32: CIFAR-10 görüntü sınıflandırma</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath fill='%23e5342a' d='M0 0h1v1H0z'/%3E%3Cpath fill='%2322a04a' d='M1 0h1v1H1z'/%3E%3Cpath fill='%232436e0' d='M0 1h1v1H0z'/%3E%3Cpath d='M1 1h1v1H1z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#siniflandir">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">32×32</span>
+      <span class="brand-note">CIFAR-10 üzerinde eğitilmiş bir evrişimli ağ</span>
+    </a>
+    <nav>
+      <a href="#siniflandir" data-view="siniflandir">Sınıflandır</a>
+      <a href="#degerlendirme" data-view="degerlendirme">Değerlendirme</a>
+    </nav>
+  </header>
+
+  <p class="notice" id="notice" role="alert" hidden></p>
+
+  <main id="view-siniflandir">
+    <section class="bench">
+      <div class="specimen">
+        <div class="channels" role="group" aria-label="Gösterilen kanal">
+          <button type="button" data-channel="rgb" aria-pressed="true">Renkli</button>
+          <button type="button" data-channel="0" aria-pressed="false"><b class="key r"></b>Kırmızı</button>
+          <button type="button" data-channel="1" aria-pressed="false"><b class="key g"></b>Yeşil</button>
+          <button type="button" data-channel="2" aria-pressed="false"><b class="key b"></b>Mavi</button>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="pixels" width="640" height="640" role="img" aria-label="Ağa verilen 32×32 görüntü"></canvas>
+          <p class="drop-hint">Görseli buraya bırak</p>
+        </div>
+        <p class="readout" id="readout">Ağın gördüğü 1.024 piksel. Değerini okumak için birinin üzerine gel.</p>
+      </div>
+
+      <div class="verdict" aria-live="polite">
+        <p class="source" id="source">Bir örnek seç ya da kendi görselini yükle.</p>
+        <h1 id="guess">Bekliyor</h1>
+        <p class="confidence" id="confidence"></p>
+        <p class="caveat" id="caveat" hidden></p>
+        <ol class="scores" id="scores"></ol>
+      </div>
+    </section>
+
+    <section class="tray">
+      <div class="tray-head">
+        <h2>Test görüntüleri</h2>
+        <p>Ağ bunları eğitim sırasında hiç görmedi.</p>
+        <div class="actions">
+          <button type="button" class="ghost" id="shuffle">Başka örnekler</button>
+          <label class="primary">Görsel yükle<input type="file" id="file" accept="image/*"></label>
+        </div>
+      </div>
+      <ul class="thumbs" id="thumbs"></ul>
+    </section>
+
+    <section class="inside" id="inside" hidden>
+      <h2>Ağın içinden</h2>
+      <p>Her blokta bu görüntüye en güçlü yanıt veren 12 kanal. Koyu mavi, güçlü yanıt demek. Derine indikçe harita küçülür ve daha soyut hale gelir.</p>
+      <div id="blocks"></div>
+    </section>
+  </main>
+
+  <main id="view-degerlendirme" hidden>
+    <section class="headline">
+      <h1 id="accuracy">…</h1>
+      <p id="accuracy-note"></p>
+    </section>
+
+    <section class="confusion">
+      <div>
+        <h2>Neyi neyle karıştırıyor?</h2>
+        <p>Satır gerçek sınıf, sütun ağın tahmini. Az sayıdaki hatalar da görünsün diye renk karekök ölçeğinde koyulaşır. Örnekleri görmek için bir hücreye tıkla.</p>
+        <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+      </div>
+      <aside class="cell" aria-live="polite">
+        <h3 id="cell-title"></h3>
+        <p id="cell-note"></p>
+        <ul class="mistakes" id="mistakes"></ul>
+      </aside>
+    </section>
+
+    <section class="classes">
+      <h2>Sınıf sınıf başarı</h2>
+      <p>Kesinlik: ağ “bu sınıf” dediğinde ne sıklıkla haklı. Duyarlılık: o sınıftaki görüntülerin kaçını yakalıyor. F1 ikisinin dengesi.</p>
+      <div class="matrix-wrap"><table class="report" id="report"></table></div>
+    </section>
+
+    <section class="training">
+      <h2>Eğitim süreci</h2>
+      <p id="training-note"></p>
+      <ul class="legend">
+        <li><i class="train"></i>Eğitim (veri artırma uygulanmış)</li>
+        <li><i class="val"></i>Doğrulama</li>
+      </ul>
+      <div class="charts">
+        <figure><figcaption>Doğruluk</figcaption><div id="chart-accuracy" class="chart"></div></figure>
+        <figure><figcaption>Kayıp</figcaption><div id="chart-loss" class="chart"></div></figure>
+      </div>
+      <details>
+        <summary>Tur tur sayılar</summary>
+        <div class="matrix-wrap"><table class="report" id="history"></table></div>
+      </details>
+    </section>
+  </main>
+
+  <div class="tooltip" id="tooltip" hidden></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
